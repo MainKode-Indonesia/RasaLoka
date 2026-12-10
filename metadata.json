@@ -1,0 +1,6 @@
+{
+  "name": "RasaLoka — Resep Tradisional & Modern",
+  "description": "Platform resep masakan tradisional Nusantara dan kreasi modern dengan pencarian pintar, koleksi favorit, panduan memasak interaktif, dan panel admin.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,272 @@
+{
+  "entities": {
+    "Recipe": {
+      "title": "Recipe",
+      "description": "A culinary recipe belonging to either traditional or modern cuisine with ingredients and interactive cooking steps.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Display title of the recipe"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "URL-safe lowercase slug"
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 220,
+          "description": "Short culinary summary"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["tradisional", "modern"],
+          "description": "Primary cuisine category"
+        },
+        "subCategory": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Dish course or style"
+        },
+        "regionOrOrigin": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Regional or culinary origin"
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Mudah", "Sedang", "Mahir"],
+          "description": "Cooking difficulty level"
+        },
+        "prepMinutes": {
+          "type": "integer",
+          "description": "Preparation time in minutes"
+        },
+        "cookMinutes": {
+          "type": "integer",
+          "description": "Cooking time in minutes"
+        },
+        "servings": {
+          "type": "integer",
+          "description": "Base number of servings"
+        },
+        "calories": {
+          "type": "integer",
+          "description": "Estimated kcal per serving"
+        },
+        "nutrition": {
+          "type": "object",
+          "description": "Optional macronutrient and micronutrient breakdown per serving"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "Image path, HTTPS URL, or compressed data URI"
+        },
+        "illustrationKey": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Fallback SVG culinary illustration key"
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "Structured list of recipe ingredients"
+        },
+        "steps": {
+          "type": "array",
+          "description": "Interactive cooking steps with optional timer duration"
+        },
+        "tips": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Chef notes and cooking tips"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"],
+          "description": "Publication visibility status"
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether highlighted as featured recipe"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who created the recipe"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "subtitle",
+        "category",
+        "subCategory",
+        "regionOrOrigin",
+        "difficulty",
+        "prepMinutes",
+        "cookMinutes",
+        "servings",
+        "calories",
+        "imageUrl",
+        "ingredients",
+        "steps",
+        "tips",
+        "status",
+        "featured",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to owner and admins.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "FavoriteRecipe": {
+      "title": "FavoriteRecipe",
+      "description": "Saved favorite recipe reference under a specific user.",
+      "type": "object",
+      "properties": {
+        "recipeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["tradisional", "modern"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "prepMinutes": {
+          "type": "integer"
+        },
+        "cookMinutes": {
+          "type": "integer"
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recipeId",
+        "userId",
+        "title",
+        "category",
+        "imageUrl",
+        "prepMinutes",
+        "cookMinutes",
+        "savedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicit admin allowlist record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/recipes/{recipeId}": {
+      "schema": { "$ref": "#/entities/Recipe" },
+      "description": "Publicly browsable published recipes; drafts and mutations restricted to admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document containing PII, strictly restricted to owner and admins."
+    },
+    "/users/{userId}/favorites/{recipeId}": {
+      "schema": { "$ref": "#/entities/FavoriteRecipe" },
+      "description": "User's saved favorite recipes subcollection."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role registry checked by Firestore security rules."
+    }
+  }
+}

@@ -1,0 +1,203 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'mainkode4@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        || isBootstrapAdmin()
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidRecipe(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'subtitle', 'category', 'subCategory', 'regionOrOrigin',
+          'difficulty', 'prepMinutes', 'cookMinutes', 'servings', 'calories',
+          'imageUrl', 'ingredients', 'steps', 'tips', 'status', 'featured',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'subtitle', 'category', 'subCategory', 'regionOrOrigin',
+          'difficulty', 'prepMinutes', 'cookMinutes', 'servings', 'calories', 'nutrition',
+          'imageUrl', 'illustrationKey', 'ingredients', 'steps', 'tips', 'status',
+          'featured', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 140 && data.slug.matches('^[a-z0-9-]+$')
+        && data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 220
+        && data.category in ['tradisional', 'modern']
+        && data.subCategory is string && data.subCategory.size() >= 2 && data.subCategory.size() <= 60
+        && data.regionOrOrigin is string && data.regionOrOrigin.size() >= 2 && data.regionOrOrigin.size() <= 80
+        && data.difficulty in ['Mudah', 'Sedang', 'Mahir']
+        && data.prepMinutes is int && data.prepMinutes >= 1 && data.prepMinutes <= 600
+        && data.cookMinutes is int && data.cookMinutes >= 1 && data.cookMinutes <= 1440
+        && data.servings is int && data.servings >= 1 && data.servings <= 50
+        && data.calories is int && data.calories >= 0 && data.calories <= 5000
+        && (!data.keys().hasAny(['nutrition']) || (
+          data.nutrition is map
+          && data.nutrition.keys().hasAll(['proteinGrams', 'carbsGrams', 'fatGrams', 'fiberGrams'])
+          && data.nutrition.keys().hasOnly(['proteinGrams', 'carbsGrams', 'fatGrams', 'fiberGrams', 'sugarGrams', 'sodiumMg'])
+          && data.nutrition.proteinGrams is number && data.nutrition.proteinGrams >= 0 && data.nutrition.proteinGrams <= 500
+          && data.nutrition.carbsGrams is number && data.nutrition.carbsGrams >= 0 && data.nutrition.carbsGrams <= 1000
+          && data.nutrition.fatGrams is number && data.nutrition.fatGrams >= 0 && data.nutrition.fatGrams <= 500
+          && data.nutrition.fiberGrams is number && data.nutrition.fiberGrams >= 0 && data.nutrition.fiberGrams <= 200
+          && (!data.nutrition.keys().hasAny(['sugarGrams']) || (data.nutrition.sugarGrams is number && data.nutrition.sugarGrams >= 0 && data.nutrition.sugarGrams <= 500))
+          && (!data.nutrition.keys().hasAny(['sodiumMg']) || (data.nutrition.sodiumMg is number && data.nutrition.sodiumMg >= 0 && data.nutrition.sodiumMg <= 10000))
+        ))
+        && data.imageUrl is string && data.imageUrl.size() <= 350000
+        && (!data.keys().hasAny(['illustrationKey']) || (data.illustrationKey is string && data.illustrationKey.size() <= 40))
+        && data.ingredients is list && data.ingredients.size() >= 1 && data.ingredients.size() <= 50
+        && data.ingredients[0] is map
+        && data.ingredients[0].name is string && data.ingredients[0].name.size() >= 1 && data.ingredients[0].name.size() <= 120
+        && data.ingredients[0].amount is number && data.ingredients[0].amount >= 0
+        && data.ingredients[0].unit is string && data.ingredients[0].unit.size() <= 40
+        && data.steps is list && data.steps.size() >= 1 && data.steps.size() <= 30
+        && data.steps[0] is map
+        && data.steps[0].title is string && data.steps[0].title.size() >= 1 && data.steps[0].title.size() <= 120
+        && data.steps[0].instruction is string && data.steps[0].instruction.size() >= 2 && data.steps[0].instruction.size() <= 1000
+        && data.tips is string && data.tips.size() <= 600
+        && data.status in ['published', 'draft']
+        && data.featured is bool
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.role == 'user'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFavorite(data, userId, recipeId) {
+      return data.keys().hasAll(['recipeId', 'userId', 'title', 'category', 'imageUrl', 'prepMinutes', 'cookMinutes', 'savedAt'])
+        && data.keys().hasOnly(['recipeId', 'userId', 'title', 'category', 'imageUrl', 'prepMinutes', 'cookMinutes', 'savedAt'])
+        && data.recipeId == recipeId
+        && data.userId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['tradisional', 'modern']
+        && data.imageUrl is string && data.imageUrl.size() <= 350000
+        && data.prepMinutes is int && data.prepMinutes >= 1 && data.prepMinutes <= 600
+        && data.cookMinutes is int && data.cookMinutes >= 1 && data.cookMinutes <= 1440
+        && data.savedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt'])
+        && data.uid == adminUid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.grantedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /recipes/{recipeId} {
+      allow get: if isValidId(recipeId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(recipeId)
+        && isValidRecipe(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(recipeId)
+        && isValidRecipe(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'subtitle', 'category', 'subCategory', 'regionOrOrigin',
+          'difficulty', 'prepMinutes', 'cookMinutes', 'servings', 'calories', 'nutrition',
+          'imageUrl', 'illustrationKey', 'ingredients', 'steps', 'tips',
+          'status', 'featured', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(recipeId);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isOwner(userId) || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /favorites/{recipeId} {
+        allow get: if isValidId(userId) && isValidId(recipeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(recipeId)
+          && isValidFavorite(incoming(), userId, recipeId)
+          && incoming().savedAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(recipeId);
+      }
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRecord(incoming(), adminUid)
+        && incoming().grantedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRecord(incoming(), adminUid)
+        && incoming().uid == existing().uid
+        && incoming().grantedAt == existing().grantedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email']);
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+  }
+}

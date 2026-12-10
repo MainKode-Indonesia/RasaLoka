@@ -85,13 +85,15 @@
 - Proyek Firebase dengan database Firestore **`rasaloka-resep-db`**
 - Kunci API Gemini (`GEMINI_API_KEY`) untuk fitur Kreasi Resep AI di `/admin`
 
-### 2. Variabel Lingkungan
-Salin `.env.example` menjadi `.env` dan isi nilai yang diperlukan:
+### 2. Variabel Lingkungan & Konfigurasi Firebase
+1. Salin `.env.example` menjadi `.env` dan isi nilai yang diperlukan:
 
 ```env
 GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
 APP_URL="http://localhost:3000"
 ```
+
+2. Salin `firebase-applet-config.example.json` menjadi `firebase-applet-config.json` lalu isi kredensial proyek Firebase Anda (keduanya dikecualikan dari Git melalui `.gitignore`).
 
 > Catatan: `GEMINI_API_KEY` hanya dibaca di sisi server (`server.ts`) dan tidak pernah diekspos ke bundle browser.
 

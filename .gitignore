@@ -19,6 +19,8 @@ secrets/
 *secret*.json
 
 # Firebase & Google Cloud Private Credentials / Local Cache
+firebase-applet-config.json
+!firebase-applet-config.example.json
 .firebase/
 *firebase-adminsdk*.json
 *service-account*.json
